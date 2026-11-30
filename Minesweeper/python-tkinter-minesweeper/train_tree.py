@@ -5,7 +5,7 @@ import joblib
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import classification_report
-
+from sklearn.model_selection import GroupShuffleSplit
 
 def main():
     BASE_DIRECTORY = Path(__file__).resolve().parent
@@ -20,8 +20,11 @@ def main():
     print("Training EX:", len(X))
     print("Features count:", X.shape[1])
 
-    X_train, X_test, Y_train, Y_test = train_test_split(X, Y, test_size = 0.2, random_state = 42, stratify = Y)
-
+    groups = np.unique(X, axis=0, return_inverse=True)[1].ravel()
+    splitter = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
+    train_idx, test_idx = next(splitter.split(X, Y, groups))
+    X_train, X_test = X[train_idx], X[test_idx]
+    Y_train, Y_test = Y[train_idx], Y[test_idx]
     model = DecisionTreeClassifier(max_depth = 12, class_weight = "balanced", random_state = 42)
 
     model.fit(X_train, Y_train)
