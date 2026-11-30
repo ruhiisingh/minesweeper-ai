@@ -1,4 +1,6 @@
 from pathlib import Path
+import random
+
 import joblib
 import reader
 import solver
@@ -75,9 +77,10 @@ def find_safest_tile(board, model):
 
 
 def choose_move(board, model, total_mines):
-    """Return (source, row, column), or None, using only the visible board."""
+    """Shared GUI/replay policy: certain rules, then CSP estimates, then the tree."""
     if (board == reader.UNKNOWN).all():
-        return "opening", 0, 0
+        rows, columns = board.shape
+        return "opening", random.randrange(rows), random.randrange(columns)
 
     solver_mines = solver.find_mines(board)
     solver_mines.update(solver.find_mines_from_total(board, total_mines))
@@ -97,6 +100,10 @@ def choose_move(board, model, total_mines):
     if solver_safe_tiles:
         row, column = min(solver_safe_tiles)
         return "safe", row, column
+
+    guess = solver.find_best_guess(board, total_mines)
+    if guess is not None:
+        return "csp", guess[0], guess[1]
 
     safest_tile = find_safest_tile(board, model)
     if safest_tile is None:

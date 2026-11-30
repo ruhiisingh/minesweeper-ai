@@ -24,6 +24,7 @@ class ReplayResult:
     moves: int = 0
     tree_moves: int = 0
     detail: str = ""
+    csp_moves: int = 0
 
 
 def neighbor_counts(mine_mask):
@@ -92,30 +93,41 @@ def replay_game(board, mine_mask, model):
     total_mines = int(mine_mask.sum())
     moves = 0
     tree_moves = 0
+    csp_moves = 0
 
     while True:
         revealed = ((board >= 1) & (board <= 8)) | (board == reader.EMPTY)
         if np.all(revealed | mine_mask):
-            return ReplayResult("completed", moves, tree_moves)
+            return ReplayResult("completed", moves, tree_moves, csp_moves=csp_moves)
 
         decision = tree_solver.choose_move(board, model, total_mines)
         if decision is None:
-            return ReplayResult("stalled", moves, tree_moves, "No move available.")
+            return ReplayResult(
+                "stalled", moves, tree_moves, "No move available.", csp_moves=csp_moves,
+            )
         source, row, column = decision
         if (
-            source not in ("opening", "flag", "safe", "tree")
+            source not in ("opening", "flag", "safe", "csp", "tree")
             or not (0 <= row < board.shape[0] and 0 <= column < board.shape[1])
             or board[row, column] != reader.UNKNOWN
         ):
-            return ReplayResult("stalled", moves, tree_moves, "Agent selected an invalid or unchanged tile.")
+            return ReplayResult(
+                "stalled", moves, tree_moves,
+                "Agent selected an invalid or unchanged tile.", csp_moves=csp_moves,
+            )
 
         # Each action consumes at least one covered tile, so replay cannot loop.
         moves += 1
         tree_moves += int(source == "tree")
+        csp_moves += int(source == "csp")
         if source == "flag":
             board[row, column] = reader.FLAG
         elif mine_mask[row, column]:
-            return ReplayResult("lost", moves, tree_moves, f"Mine revealed at {(row, column)}.")
+            return ReplayResult(
+                "lost", moves, tree_moves,
+                f"Mine revealed at {(row, column)} after {source} move.",
+                csp_moves=csp_moves,
+            )
         else:
             reveal_tile(board, counts, row, column)
 
@@ -161,7 +173,8 @@ def main(argv=None):
         detail = f" {result.detail}" if result.detail else ""
         print(
             f"[{index}/{len(paths)}] {path.name}: {result.status.upper()} "
-            f"({result.moves} moves, {result.tree_moves} tree guesses).{detail}"
+            f"({result.moves} moves, {result.csp_moves} CSP guesses, "
+            f"{result.tree_moves} tree guesses).{detail}"
         )
 
     completed = outcomes["completed"]

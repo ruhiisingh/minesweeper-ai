@@ -1,45 +1,11 @@
-import random
 import tkinter as tk
 
 import interact
 import minesweeper as ms
 import reader
 import snapshot
-import solver
 import tree_solver
-
-
-def choose_move(board, model, total_mines):
-    """Try certain deductions, then CSP probability estimates, then the tree."""
-    if (board == reader.UNKNOWN).all():
-        rows, columns = board.shape
-        return "opening", random.randrange(rows), random.randrange(columns)
-
-    mines = solver.find_mines(board)
-    mines.update(solver.find_mines_from_total(board, total_mines))
-    safe_tiles = solver.find_safe_tiles(board)
-    safe_tiles.update(solver.find_safe_tiles_from_total(board, total_mines))
-
-    if not mines and not safe_tiles:
-        advanced_safe, advanced_mines = solver.find_advanced_moves(board)
-        safe_tiles.update(advanced_safe)
-        mines.update(advanced_mines)
-
-    if mines:
-        row, column = min(mines)
-        return "flag", row, column
-    if safe_tiles:
-        row, column = min(safe_tiles)
-        return "safe", row, column
-
-    guess = solver.find_best_guess(board, total_mines)
-    if guess is not None:
-        return "csp", guess[0], guess[1]
-
-    guess = tree_solver.find_safest_tile(board, model)
-    if guess is None:
-        return None
-    return "tree", guess[0], guess[1]
+from tree_solver import choose_move
 
 
 def save_failure_snapshot(game, board, reason):
