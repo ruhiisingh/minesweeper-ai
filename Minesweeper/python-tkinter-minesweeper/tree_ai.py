@@ -1,6 +1,6 @@
 import tkinter as tk
-import minesweeper as ms 
-import reader 
+import minesweeper as ms
+import reader
 import interact
 import tree_solver
 import snapshot
@@ -46,26 +46,29 @@ def main():
             save_failure_snapshot(game, board, "No Move")
             return
 
+
+
         source, row, column = move
-        if source == "flag":
-            move_count["Solver_flags"] += 1
+        if source in ("flag", "tree_flag"):
+            if source == "tree_flag":
+                move_count["tree_moves"] += 1
+            else:
+                move_count["Solver_flags"] += 1
             interact.flag(game, row, column)
         else:
             if source == "safe":
                 move_count["Solver_safest_moves"] += 1
-            elif source == "tree":
+            elif source in ("tree_safe", "tree"):
                 move_count["tree_moves"] += 1
             interact.reveal(game, row, column)
-        
-        window.after(100, turn)
 
     window.after(100, turn)
     window.mainloop()
-    
+
     print("Rule flags:", move_count["Solver_flags"])
     print("Rule safe moves:", move_count["Solver_safest_moves"])
     print("Tree moves:", move_count["tree_moves"])
 
 if __name__ == "__main__":
     main()
-                
+

@@ -102,23 +102,42 @@ def replay_game(board, mine_mask, model):
         if decision is None:
             return ReplayResult("stalled", moves, tree_moves, "No move available.")
         source, row, column = decision
+        valid_sources = {
+            "opening",
+            "flag",
+            "safe",
+            "tree",
+            "tree_safe",
+            "tree_flag",
+        }
         if (
-            source not in ("opening", "flag", "safe", "tree")
+            source not in valid_sources
             or not (0 <= row < board.shape[0] and 0 <= column < board.shape[1])
             or board[row, column] != reader.UNKNOWN
         ):
-            return ReplayResult("stalled", moves, tree_moves, "Agent selected an invalid or unchanged tile.")
-
-        # Each action consumes at least one covered tile, so replay cannot loop.
+            return ReplayResult(
+                "stalled",
+                moves,
+                tree_moves,
+                f"Invalid decision: {source} at {(row, column)}"
+            )
         moves += 1
-        tree_moves += int(source == "tree")
-        if source == "flag":
+        if source in ("tree", "tree_safe", "tree_flag"):
+            tree_moves += 1
+
+        if source in ("flag", "tree_flag"):
             board[row, column] = reader.FLAG
+
         elif mine_mask[row, column]:
-            return ReplayResult("lost", moves, tree_moves, f"Mine revealed at {(row, column)}.")
+            return ReplayResult(
+                "lost",
+                moves,
+                tree_moves,
+                f"Mine revealed at {(row, column)} after {source} move."
+            )
+
         else:
             reveal_tile(board, counts, row, column)
-
 
 def evaluate_snapshots(paths, model):
     """Attempt each file once; invalid snapshots stay in the total as errors."""
