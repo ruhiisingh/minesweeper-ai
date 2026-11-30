@@ -48,24 +48,27 @@ def main():
             save_failure_snapshot(game, board, "No Move")
             return
 
+
+
         source, row, column = move
-        if source == "flag":
-            move_count["Solver_flags"] += 1
+        if source in ("flag", "tree_flag"):
+            if source == "tree_flag":
+                move_count["tree_moves"] += 1
+            else:
+                move_count["Solver_flags"] += 1
             interact.flag(game, row, column)
         else:
             if source == "safe":
                 move_count["Solver_safest_moves"] += 1
             elif source == "csp":
                 move_count["csp_moves"] += 1
-            elif source == "tree":
+            elif source in ("tree_safe", "tree"):
                 move_count["tree_moves"] += 1
             interact.reveal(game, row, column)
-        
-        window.after(100, turn)
 
     window.after(100, turn)
     window.mainloop()
-    
+
     print("Rule flags:", move_count["Solver_flags"])
     print("Rule safe moves:", move_count["Solver_safest_moves"])
     print("CSP guesses:", move_count["csp_moves"])
@@ -73,4 +76,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-                
+

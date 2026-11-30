@@ -72,7 +72,7 @@ def find_safest_tile(board, model):
         if prob < lowest_prob:
             lowest_prob = prob
             safest_tile = (row, col)
-    
+
     return safest_tile
 
 
@@ -105,6 +105,14 @@ def choose_move(board, model, total_mines):
     if guess is not None:
         return "csp", guess[0], guess[1]
 
+    # Let the model recommend safe reveals only.
+    tree_safe = find_safe_tiles(board, model, threshold=0.05)
+
+    if tree_safe:
+        row, column = min(tree_safe)
+        return "tree_safe", row, column
+
+    # if no confident model prediction
     safest_tile = find_safest_tile(board, model)
     if safest_tile is None:
         return None

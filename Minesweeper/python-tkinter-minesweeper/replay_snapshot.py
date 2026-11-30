@@ -106,22 +106,33 @@ def replay_game(board, mine_mask, model):
                 "stalled", moves, tree_moves, "No move available.", csp_moves=csp_moves,
             )
         source, row, column = decision
+        valid_sources = {
+            "opening",
+            "flag",
+            "safe",
+            "csp",
+            "tree",
+            "tree_safe",
+            "tree_flag",
+        }
         if (
-            source not in ("opening", "flag", "safe", "csp", "tree")
+            source not in valid_sources
             or not (0 <= row < board.shape[0] and 0 <= column < board.shape[1])
             or board[row, column] != reader.UNKNOWN
         ):
             return ReplayResult(
                 "stalled", moves, tree_moves,
-                "Agent selected an invalid or unchanged tile.", csp_moves=csp_moves,
+                f"Invalid decision: {source} at {(row, column)}",
+                csp_moves=csp_moves,
             )
 
         # Each action consumes at least one covered tile, so replay cannot loop.
         moves += 1
-        tree_moves += int(source == "tree")
+        tree_moves += int(source in ("tree", "tree_safe", "tree_flag"))
         csp_moves += int(source == "csp")
-        if source == "flag":
+        if source in ("flag", "tree_flag"):
             board[row, column] = reader.FLAG
+
         elif mine_mask[row, column]:
             return ReplayResult(
                 "lost", moves, tree_moves,
