@@ -177,8 +177,7 @@ class Minesweeper:
 
         if self.firstClick:
             self.firstClick = False
-            if tile["isMine"]:
-                self.relocateMine(tile)
+            self.clearStartArea(tile)
 
         if tile["isMine"] == True:
             # end game
@@ -198,15 +197,37 @@ class Minesweeper:
         if self.clickedCount == (SIZE_X * SIZE_Y) - self.mines:
             self.gameOver(True)
 
-    def relocateMine(self, tile):
-        #move a mine off tile to a random safe tile
+    def clearStartArea(self, tile):
+        #move every mine out of the clicked tile and its neighbors,
+        #so the first click is safe and opens an empty region
+        x, y = tile["coords"]["x"], tile["coords"]["y"]
+        safe_zone = [tile] + self.getNeighbors(x, y)
+        zone_ids = {t["id"] for t in safe_zone}
+
+        #tiles a mine is allowed to move to
         candidates = []
-        for x in range(SIZE_X):
-            for y in range(SIZE_Y):
-                t = self.tiles[x][y]
-                if (t is not tile and not t["isMine"]
+        for i in range(SIZE_X):
+            for j in range(SIZE_Y):
+                t = self.tiles[i][j]
+                if (t["id"] not in zone_ids and not t["isMine"]
                         and t["state"] == STATE_DEFAULT):
                     candidates.append(t)
+        random.shuffle(candidates)
+
+        for old in safe_zone:
+            if not old["isMine"] or not candidates:
+                continue
+            new = candidates.pop()
+
+            #move the mine
+            old["isMine"] = False
+            new["isMine"] = True
+
+            #update neighbor counts around both spots
+            for n in self.getNeighbors(old["coords"]["x"], old["coords"]["y"]):
+                n["mines"] -= 1
+            for n in self.getNeighbors(new["coords"]["x"], new["coords"]["y"]):
+                n["mines"] += 1
 
         if not candidates:
             return  #no tile to move to
