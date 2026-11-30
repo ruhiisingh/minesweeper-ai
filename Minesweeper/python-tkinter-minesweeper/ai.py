@@ -115,7 +115,12 @@ def main():
                     )
                 else:
                     print(f"NO other safe move. Snapshot saved to: {path}")
-                return
+
+                guess = solver.find_best_guess(board, game.mines)
+                if guess is None:
+                    return
+                print("Guessing", guess)
+                interact.reveal(game, guess[0], guess[1])
 
         window.after(50, turn)
 
