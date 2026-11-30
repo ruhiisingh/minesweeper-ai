@@ -63,6 +63,7 @@ class Minesweeper:
         self.correctFlagCount = 0
         self.clickedCount = 0
         self.startTime = None
+        self.firstClick = True
 
         # create buttons
         self.tiles = dict({})
@@ -174,6 +175,11 @@ class Minesweeper:
         if self.startTime == None:
             self.startTime = datetime.now()
 
+        if self.firstClick:
+            self.firstClick = False
+            if tile["isMine"]:
+                self.relocateMine(tile)
+
         if tile["isMine"] == True:
             # end game
             self.gameOver(False)
@@ -191,6 +197,31 @@ class Minesweeper:
             self.clickedCount += 1
         if self.clickedCount == (SIZE_X * SIZE_Y) - self.mines:
             self.gameOver(True)
+
+    def relocateMine(self, tile):
+        #move a mine off tile to a random safe tile
+        candidates = []
+        for x in range(SIZE_X):
+            for y in range(SIZE_Y):
+                t = self.tiles[x][y]
+                if (t is not tile and not t["isMine"]
+                        and t["state"] == STATE_DEFAULT):
+                    candidates.append(t)
+
+        if not candidates:
+            return  #no tile to move to
+
+        new_tile = random.choice(candidates)
+
+        #move the mine
+        tile["isMine"] = False
+        new_tile["isMine"] = True
+
+        #update neighbors
+        for n in self.getNeighbors(tile["coords"]["x"], tile["coords"]["y"]):
+            n["mines"] -= 1
+        for n in self.getNeighbors(new_tile["coords"]["x"], new_tile["coords"]["y"]):
+            n["mines"] += 1
 
     def onRightClick(self, tile):
         if self.startTime == None:
