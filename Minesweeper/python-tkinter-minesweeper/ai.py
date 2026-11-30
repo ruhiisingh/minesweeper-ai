@@ -6,7 +6,7 @@ import solver
 import snapshot
 from pathlib import Path
 import numpy as np
-
+import random
 
 """
 file used to for staging various components together
@@ -79,7 +79,8 @@ def main():
         # Checks if the board has been untouched
         # If so, then do an opening move
         if (board == reader.UNKNOWN).all():
-            interact.reveal(game, row=0, column=0)
+            rows, cols = board.shape
+            interact.reveal(game, row=random.randrange(rows), column=random.randrange(cols))
 
         # Orchestrates next move
         # Reads all flags & places them if unsafe
