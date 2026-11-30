@@ -576,3 +576,111 @@ def _find_arrangement_moves(constraints, max_unknowns):
         mine_tiles.update(moves[1])
 
     return safe_tiles, mine_tiles
+
+def _count_arrangements(constraints, tiles):
+    """returns (layout_count, {tile: layouts_with_mine}) or None
+    
+    like _search_arrangements, but counts how many valid layouts put a mine
+    on each tile"""
+    clues = list(constraints.items())
+    groups_by_tile = {tile: [] for tile in tiles}
+    for index, (group, _) in enumerate(clues):
+        for tile in group:
+            groups_by_tile[tile].append(index)
+
+    ordered_tiles = sorted(tiles, key=lambda tile: (-len(groups_by_tile[tile]), tile))
+    assigned_mines = [0] * len(clues)
+    unassigned_tiles = [len(group) for group, _ in clues]
+    placement = set()
+    mine_counts = {tile: 0 for tile in tiles}
+    solutions = 0
+
+    def search(position):
+        nonlocal solutions
+        if position == len(ordered_tiles):
+            solutions += 1
+            for tile in placement:
+                mine_counts[tile] += 1
+            return
+
+        tile = ordered_tiles[position]
+        affected = groups_by_tile[tile]
+
+        for is_mine in (0, 1):
+            for index in affected:
+                assigned_mines[index] += is_mine
+                unassigned_tiles[index] -= 1
+
+            valid = all(
+                assigned_mines[index] <= clues[index][1]
+                <= assigned_mines[index] + unassigned_tiles[index]
+                for index in affected
+            )
+            if valid:
+                if is_mine:
+                    placement.add(tile)
+                search(position + 1)
+                if is_mine:
+                    placement.remove(tile)
+
+            for index in affected:
+                assigned_mines[index] -= is_mine
+                unassigned_tiles[index] += 1
+
+    search(0)
+    if solutions == 0:
+        return None
+    return solutions, mine_counts
+
+
+def estimate_mine_probabilities(board, total_mines, max_unknowns=20):
+    """return {tile: chance it is a mine} for every covered, unflagged tile
+
+    Frontier tiles use layout counts. All other covered tiles share the mine
+    density left over after the frontier's expected mines are subtracted.
+    This is an approximation, it ignores how the global mine total weights
+    different layouts against each other.
+    """
+    constraints = _get_clue_constraints(board)
+    if constraints is None:
+        return {}
+
+    rows, columns = board.shape
+    unknown_tiles = []
+    flagged = 0
+    for row in range(rows):
+        for col in range(columns):
+            if board[row, col] == reader.UNKNOWN:
+                unknown_tiles.append((row, col))
+            elif board[row, col] == reader.FLAG:
+                flagged += 1
+
+    probabilities = {}
+    frontier_expected = 0.0
+    for component, tiles in _constraint_components(constraints):
+        if len(tiles) > max_unknowns:
+            continue
+        result = _count_arrangements(component, tiles)
+        if result is None:
+            return {}
+        solutions, counts = result
+        for tile in tiles:
+            probabilities[tile] = counts[tile] / solutions
+            frontier_expected += probabilities[tile]
+
+    others = [tile for tile in unknown_tiles if tile not in probabilities]
+    if others:
+        remaining = total_mines - flagged - frontier_expected
+        density = min(max(remaining / len(others), 0.0), 1.0)
+        for tile in others:
+            probabilities[tile] = density
+
+    return probabilities
+
+
+def find_best_guess(board, total_mines, max_unknowns=20):
+    """Return the covered tile least likely to be a mine, or None."""
+    probabilities = estimate_mine_probabilities(board, total_mines, max_unknowns)
+    if not probabilities:
+        return None
+    return min(probabilities, key=lambda tile: (probabilities[tile], tile))
