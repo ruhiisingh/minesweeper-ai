@@ -66,6 +66,8 @@ def main():
                 move_count["tree_moves"] += 1
             interact.reveal(game, row, column)
 
+        window.after(100, turn)
+
     window.after(100, turn)
     window.mainloop()
 
