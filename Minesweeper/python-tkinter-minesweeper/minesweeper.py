@@ -229,21 +229,6 @@ class Minesweeper:
             for n in self.getNeighbors(new["coords"]["x"], new["coords"]["y"]):
                 n["mines"] += 1
 
-        if not candidates:
-            return  #no tile to move to
-
-        new_tile = random.choice(candidates)
-
-        #move the mine
-        tile["isMine"] = False
-        new_tile["isMine"] = True
-
-        #update neighbors
-        for n in self.getNeighbors(tile["coords"]["x"], tile["coords"]["y"]):
-            n["mines"] -= 1
-        for n in self.getNeighbors(new_tile["coords"]["x"], new_tile["coords"]["y"]):
-            n["mines"] += 1
-
     def onRightClick(self, tile):
         if self.startTime == None:
             self.startTime = datetime.now()
