@@ -1,3 +1,4 @@
+import random
 import tkinter as tk
 
 import interact
@@ -11,7 +12,8 @@ import tree_solver
 def choose_move(board, model, total_mines):
     """Try certain deductions, then CSP probability estimates, then the tree."""
     if (board == reader.UNKNOWN).all():
-        return "opening", 0, 0
+        rows, columns = board.shape
+        return "opening", random.randrange(rows), random.randrange(columns)
 
     mines = solver.find_mines(board)
     mines.update(solver.find_mines_from_total(board, total_mines))
