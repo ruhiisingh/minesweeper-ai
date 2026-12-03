@@ -61,6 +61,10 @@ replace the deterministic rules with sampled deductions.
 Run the focused tests, including comparisons with exhaustive small-board
 layout enumeration, from this directory:
 
+```sh
+python -m unittest discover -p test_solver_probabilities.py -v
+```
+
 # Train with saved snapshots
 
 Run these commands from this directory:
