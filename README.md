@@ -16,9 +16,41 @@ Other files (all in `Minesweeper/python-tkinter-minesweeper`):
 - `snapshot.py` - saves the board to `snapshots/` when the ai gets stuck or loses
 - `train_tree.py` - trains the decision tree
 - `replay_snapshot.py` / `replay_demo.py` - replays saved snapshots
-- `historical_d29e37c/` - old rules-only version of the ai, used to compare in the replay demo
 
 More details on the CSP/training stuff are in `Minesweeper/python-tkinter-minesweeper/README.md`.
+
+## Libraries and documentation
+
+Install the third-party dependencies from [`requirements.txt`](requirements.txt):
+
+| Library | What this project uses it for |
+| --- | --- |
+| [NumPy](https://numpy.org/doc/stable/) | Represents boards as arrays and reads or writes `.npz` snapshots and training data. |
+| [scikit-learn](https://scikit-learn.org/stable/user_guide.html) | Trains the decision-tree classifier, splits training and test data, and reports classification metrics. |
+| [Joblib](https://joblib.readthedocs.io/en/stable/) | Saves the trained model and loads it for gameplay and replay. |
+
+The project also imports these Python standard-library modules. They are not installed by `pip`; Tkinter may require your OS's Tcl/Tk package.
+
+| Module | Where it fits |
+| --- | --- |
+| [`argparse`](https://docs.python.org/3/library/argparse.html) | Command-line options for training and replay. |
+| [`collections`](https://docs.python.org/3/library/collections.html) | Queues for revealing neighboring tiles and counts for replay outcomes. |
+| [`dataclasses`](https://docs.python.org/3/library/dataclasses.html) | Structured replay results. |
+| [`datetime`](https://docs.python.org/3/library/datetime.html) | Tracks elapsed time in the game. |
+| [`math`](https://docs.python.org/3/library/math.html) | Combinatorial counts and entropy calculations in the solver. |
+| [`pathlib`](https://docs.python.org/3/library/pathlib.html) | Paths for models, snapshots, and training data. |
+| [`pickle`](https://docs.python.org/3/library/pickle.html) | Handles deserialization errors when loading a saved model during replay. |
+| [`platform`](https://docs.python.org/3/library/platform.html) | Chooses the right-click binding for macOS or other platforms. |
+| [`random`](https://docs.python.org/3/library/random.html) | Randomizes mine placement and opening moves, and supports solver sampling. |
+| [`time`](https://docs.python.org/3/library/time.html) | Imported by the original game; its timer uses `datetime`. |
+| [`tkinter`](https://docs.python.org/3/library/tkinter.html) | Displays the game and schedules AI turns through Tk's event loop. |
+| [`uuid`](https://docs.python.org/3/library/uuid.html) | Generates unique filenames for saved snapshots. |
+| [`zipfile`](https://docs.python.org/3/library/zipfile.html) | Handles malformed `.npz` archives during training and replay. |
+
+## Credits
+
+- **Original game:** [Paulius J. (`ripexz`), `python-tkinter-minesweeper`](https://github.com/ripexz/python-tkinter-minesweeper). This project builds its AI on top of that Tkinter game. See the [original MIT license](Minesweeper/python-tkinter-minesweeper/LICENSE.txt).
+- **Solver rules:** The deterministic pattern rules in [`solver.py`](Minesweeper/python-tkinter-minesweeper/solver.py) are based on the [Minesweeper Blast pattern guide](https://minesweeperblast.com/patterns/). These patterns use the visible number clues to identify tiles that must be safe or must contain a mine.
 
 # Python virtual Environment
 Run these commands (While located in repo root):
