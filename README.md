@@ -7,57 +7,79 @@ Two agents play Minesweeper using deterministic rules first and constraint satis
 
 Use **Python 3.12 or newer** with Tkinter. The graphical agents also need a desktop display. Run `python -m tkinter` (or `python3 -m tkinter`) to check that a test window opens. If Tkinter is missing, install the Tk package for your Python distribution (for example, `python3-tk` on Debian/Ubuntu).
 
-From the repository root, set up the environment:
+Open a terminal at the repository root. The setup below saves its absolute path so later commands work without hard-coding where you cloned the project.
 
-```sh
+```bash
 # Linux or macOS (Bash/Zsh)
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
+repo_root="$(pwd -P)"
+game_dir="$repo_root/Minesweeper/python-tkinter-minesweeper"
+python3 -m venv "$repo_root/.venv"
+source "$repo_root/.venv/bin/activate"
+python -m pip install -r "$repo_root/requirements.txt"
 ```
 
 ```powershell
 # Windows (PowerShell)
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+$repoRoot = (Get-Location).Path
+$gameDir = Join-Path $repoRoot 'Minesweeper/python-tkinter-minesweeper'
+py -m venv (Join-Path $repoRoot '.venv')
+. (Join-Path $repoRoot '.venv/Scripts/Activate.ps1')
+python -m pip install -r (Join-Path $repoRoot 'requirements.txt')
 ```
 
-With the environment active, change into the game directory and run one agent:
+In the same terminal, run one graphical agent. The commands temporarily use the game directory because Tkinter loads the tile images from `images/` relative to the working directory.
 
-```sh
-cd Minesweeper/python-tkinter-minesweeper
-python ai.py          # Rules and CSP, no decision tree
-# Or:
-python tree_ai.py     # Rules and CSP, then the bundled decision tree if needed
+```bash
+# Linux or macOS (Bash/Zsh)
+(cd "$game_dir" && python "$game_dir/ai.py")
+# Or, for the decision-tree fallback:
+(cd "$game_dir" && python "$game_dir/tree_ai.py")
+```
+
+```powershell
+# Windows (PowerShell)
+Push-Location $gameDir
+try {
+    python (Join-Path $gameDir 'ai.py')
+    # Replace ai.py with tree_ai.py for the decision-tree fallback.
+} finally {
+    Pop-Location
+}
 ```
 
 ### Train and replay
 
-From the same game directory:
+These scripts can run from the repository root. Replay evaluates saved positions without a window. Training overwrites the bundled model unless you pass `--model`.
 
-```sh
-python replay_snapshot.py   # Evaluate the tree agent on snapshots/ without a window
-python train_tree.py        # Retrain and overwrite minesweeper_tree.joblib
+```bash
+# Linux or macOS (Bash/Zsh)
+python "$game_dir/replay_snapshot.py"
+python "$game_dir/train_tree.py"
+```
+
+```powershell
+# Windows (PowerShell)
+python (Join-Path $gameDir 'replay_snapshot.py')
+python (Join-Path $gameDir 'train_tree.py')
 ```
 
 Replay accepts `--snapshots` for a different snapshot directory and `--model` for a different model file. Training accepts `--model` to write a separate model instead of overwriting the bundled one. Run either script with `--help` to see all options.
 
 ## Project structure
 
-![File-access trees showing how ai.py and tree_ai.py read the board, choose a move, and apply it](./ai-logic-comparison.png)
+![File-access trees showing how ai.py and tree_ai.py read the board, choose a move, and apply it](/ai-logic-comparison.png)
 
-The source files are in [`Minesweeper/python-tkinter-minesweeper/`](Minesweeper/python-tkinter-minesweeper/):
+The source files are in [`/Minesweeper/python-tkinter-minesweeper/`](/Minesweeper/python-tkinter-minesweeper/):
 
-- `ai.py` and `tree_ai.py` coordinate the two graphical agents.
-- `reader.py` extracts the player-visible board; `interact.py` applies flags and reveals.
-- `solver.py` provides shared deterministic deductions and CSP guesses.
-- `tree_solver.py` adds the decision-tree fallback and shares the tree agent's policy with `replay_snapshot.py`.
-- `snapshot.py` saves positions for training and replay; `train_tree.py` trains the model.
+- [`ai.py`](/Minesweeper/python-tkinter-minesweeper/ai.py) and [`tree_ai.py`](/Minesweeper/python-tkinter-minesweeper/tree_ai.py) coordinate the two graphical agents.
+- [`reader.py`](/Minesweeper/python-tkinter-minesweeper/reader.py) extracts the player-visible board; [`interact.py`](/Minesweeper/python-tkinter-minesweeper/interact.py) applies flags and reveals.
+- [`solver.py`](/Minesweeper/python-tkinter-minesweeper/solver.py) provides shared deterministic deductions and CSP guesses.
+- [`tree_solver.py`](/Minesweeper/python-tkinter-minesweeper/tree_solver.py) adds the decision-tree fallback and shares the tree agent's policy with [`replay_snapshot.py`](/Minesweeper/python-tkinter-minesweeper/replay_snapshot.py).
+- [`snapshot.py`](/Minesweeper/python-tkinter-minesweeper/snapshot.py) saves positions for training and replay; [`train_tree.py`](/Minesweeper/python-tkinter-minesweeper/train_tree.py) trains the model.
 
 ## Libraries and documentation
 
-Install the third-party dependencies from [`requirements.txt`](requirements.txt):
+Install the third-party dependencies from [`requirements.txt`](/requirements.txt):
 
 | Library | What this project uses it for |
 | --- | --- |
@@ -85,15 +107,15 @@ The project also imports these Python standard-library modules. They are not ins
 
 ## Credits
 
-- **Original game:** [Paulius J. (`ripexz`), `python-tkinter-minesweeper`](https://github.com/ripexz/python-tkinter-minesweeper). This project builds its AI on top of that Tkinter game. See the [original MIT license](Minesweeper/python-tkinter-minesweeper/LICENSE.txt).
-- **Solver rules:** The deterministic pattern rules in [`solver.py`](Minesweeper/python-tkinter-minesweeper/solver.py) are based on the [Minesweeper Blast pattern guide](https://minesweeperblast.com/patterns/). These patterns use the visible number clues to identify tiles that must be safe or must contain a mine.
+- **Original game:** [Paulius J. (`ripexz`), `python-tkinter-minesweeper`](https://github.com/ripexz/python-tkinter-minesweeper). This project builds its AI on top of that Tkinter game. See the [original MIT license](/Minesweeper/python-tkinter-minesweeper/LICENSE.txt).
+- **Solver rules:** The deterministic pattern rules in [`solver.py`](/Minesweeper/python-tkinter-minesweeper/solver.py) are based on the [Minesweeper Blast pattern guide](https://minesweeperblast.com/patterns/). These patterns use the visible number clues to identify tiles that must be safe or must contain a mine.
 
 
 ## Interpreting results
 
 ### Replay evaluation
 
-Run `python replay_snapshot.py` to evaluate the agent on saved positions.
+Use the [replay command](#train-and-replay) to evaluate the agent on saved positions.
 
 | Result | Meaning |
 | --- | --- |
@@ -129,7 +151,7 @@ Use `--snapshots` with a separate evaluation directory for a held-out replay.
 
 ### Decision-tree training
 
-Run `python train_tree.py` to print a classification report for tile examples
+Use the [training command](#train-and-replay) to print a classification report for tile examples
 in the held-out 20% of distinct feature-pattern groups. This is not necessarily
 20% of all tile rows. `Safe` means a tile contains no mine; `Mine` means it
 contains a mine.
