@@ -1,17 +1,16 @@
+"""Deduce safe moves and estimate mine risk from the visible board."""
+
 from math import comb, log2
 import random
 
 import reader
+
 EDGE = -1
-'''
-Scaffolding for solver AI later.
-Holds functions that will be used for patterns
-'''
+
 
 def get_neighbors(board, row, col):
+    """Return the adjacent coordinates that lie inside the board."""
     rows, columns = board.shape
-
-    # Formatted to make it easier for later stuff
     offsets = [
         (-1, -1), (-1, 0), (-1, 1),
         ( 0, -1),          ( 0, 1),
@@ -23,11 +22,6 @@ def get_neighbors(board, row, col):
     for row_offset, col_offset in offsets:
         neighbor_row = row + row_offset
         neighbor_col = col + col_offset
-        """
-        Edge case, target tile e.g. bottom left corner, it's neighbors to it's left and bottom just do not exist.
-        This basically covers those issues and just wont append them to the list that gets returned.
-        Game makes use of this and i just moved it over here as well
-        """
         if 0 <= neighbor_row < rows and 0 <= neighbor_col < columns:
             neighbors.append((neighbor_row, neighbor_col))
 
@@ -67,7 +61,7 @@ def find_mines(board):
 
 
 def find_safe_tiles(board):
-    """Return coordinates safe to reveal beside revealed empty tiles."""
+    """Return covered neighbors of clues whose mines are already flagged."""
     rows, columns = board.shape
     safe_tiles = set()
 
@@ -81,17 +75,8 @@ def find_safe_tiles(board):
             elif not 1 <= num <= 8:
                 continue
 
-            # Initialization, to get tiles revealed
             flagged_neighbors = 0
             unknown_neighbors = []
-
-            """
-            For a target tile, retrieve all neighbors
-            define how many neighboring tiles are flagged.
-            Check if num of flagged tiles matches target,
-            if so update & in main function reveal neighbors
-            deemed safe.
-            """
             for neighbor_row, neighbor_col in get_neighbors(board, row, col):
                 neighbor = board[neighbor_row, neighbor_col]
 
@@ -202,20 +187,28 @@ def find_advanced_moves(board, max_unknowns=15):
     return safe_tiles, mine_tiles
 
 
-"""
-Pairwise based method of solving the board, which calculates a partial frontier state.
-It'll be more of the statistical/arithmetic method, where there is a forced move which might
-help progress fowards, but when there is no defined move from this check. Along with the earlier checks
-in ai.py, means we have to rely on decision trees from here, or find some other method of progression.
-"""
-def find_pattern_moves(board):
-    """
-    Return (safe_tiles, tiles_to_flag) using pairwise clue constraints.
+def choose_certain_move(board, total_mines):
+    """Return (source, row, column) for a rule move, or None if none is found."""
+    mines = find_mines(board)
+    mines.update(find_mines_from_total(board, total_mines))
+    safe_tiles = find_safe_tiles(board)
+    safe_tiles.update(find_safe_tiles_from_total(board, total_mines))
 
-    Existing flags are assumed to be correct.
-    Preliminary pretty much half asses attempt for CSP related solving.
-    More of an pattern checker than anything.
-    """
+    # Avoid an arrangement search when the simpler rules already give a move.
+    if not mines and not safe_tiles:
+        safe_tiles, mines = find_advanced_moves(board)
+
+    if mines:
+        row, column = min(mines)
+        return "flag", row, column
+    if safe_tiles:
+        row, column = min(safe_tiles)
+        return "safe", row, column
+    return None
+
+
+def find_pattern_moves(board):
+    """Return forced moves from pairs of clues, assuming flags are correct."""
     rows, columns = board.shape
     constraints = {}
 

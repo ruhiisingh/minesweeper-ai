@@ -1,18 +1,23 @@
+"""Choose tree-agent moves from rules, CSP, or a trained model."""
+
 from pathlib import Path
 import random
 
 import joblib
+
 import reader
 import solver
 
 MODEL_PATH = Path(__file__).resolve().parent / "minesweeper_tree.joblib"
 
-""" load decision tree """
+
 def load_model(path=MODEL_PATH):
+    """Load the decision-tree model from a Joblib file."""
     return joblib.load(str(path))
 
-""" Return prob that tile has a mine """
+
 def get_mine_probability(model, attributes):
+    """Return the predicted probability for the mine class (label 1)."""
     probabilities = model.predict_proba([attributes])[0]
 
     for label, probability in zip(model.classes_, probabilities):
@@ -22,12 +27,11 @@ def get_mine_probability(model, attributes):
     return 0.0
 
 def get_candidate_tiles(board):
-
-    rows, cols = board.shape
+    """Yield covered tiles that have some visible neighbor information."""
+    rows, columns = board.shape
 
     for row in range(rows):
-        for col in range(cols):
-
+        for col in range(columns):
             if board[row, col] != reader.UNKNOWN:
                 continue
 
@@ -38,19 +42,9 @@ def get_candidate_tiles(board):
 
             yield row, col, attributes
 
-def find_mines(board, model, threshold = 0.90):
 
-    tiles_to_flag = set()
-
-    for row, col, attributes in get_candidate_tiles(board):
-        prob = get_mine_probability(model, attributes)
-
-        if prob >= threshold:
-            tiles_to_flag.add((row, col))
-
-    return tiles_to_flag
-
-def find_safe_tiles(board, model, threshold = 0.10):
+def find_safe_tiles(board, model, threshold=0.10):
+    """Return candidates at or below the requested estimated mine risk."""
     safe_tiles = set()
 
     for row, col, attributes in get_candidate_tiles(board):
@@ -82,24 +76,9 @@ def choose_move(board, model, total_mines):
         rows, columns = board.shape
         return "opening", random.randrange(rows), random.randrange(columns)
 
-    solver_mines = solver.find_mines(board)
-    solver_mines.update(solver.find_mines_from_total(board, total_mines))
-    solver_safe_tiles = solver.find_safe_tiles(board)
-    solver_safe_tiles.update(solver.find_safe_tiles_from_total(board, total_mines))
-
-    # Try more expensive comparisons only when the simple rules find nothing.
-    if not solver_mines and not solver_safe_tiles:
-        advanced_safe, advanced_mines = solver.find_advanced_moves(board)
-        solver_safe_tiles.update(advanced_safe)
-        solver_mines.update(advanced_mines)
-
-    if solver_mines:
-        row, column = min(solver_mines)
-        return "flag", row, column
-
-    if solver_safe_tiles:
-        row, column = min(solver_safe_tiles)
-        return "safe", row, column
+    move = solver.choose_certain_move(board, total_mines)
+    if move is not None:
+        return move
 
     guess = solver.find_best_guess(board, total_mines)
     if guess is not None:
@@ -112,7 +91,6 @@ def choose_move(board, model, total_mines):
         row, column = min(tree_safe)
         return "tree_safe", row, column
 
-    # if no confident model prediction
     safest_tile = find_safest_tile(board, model)
     if safest_tile is None:
         return None

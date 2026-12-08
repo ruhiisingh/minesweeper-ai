@@ -1,23 +1,59 @@
 # Minesweeper AI
 Team Sweepers - CS 450 Fall 2026
 
-AI that plays minesweeper. It tries the deterministic rules first, if those don't find anything it uses CSP probabilities, and if that doesn't work either it falls back to the decision tree.
+Two agents play Minesweeper using deterministic rules first and constraint satisfaction (CSP) to estimate mine risk when there is no certain move. If CSP returns no guess, `ai.py` stops and `tree_ai.py` tries a trained decision tree.
 
-# Structuring
-ai.py  
-  ├── owns the game and coordinates each turn  
-  ├── reader.py → returns only player(agent)-visible board information  
-  └── solver.py → finds moves using deterministic rules/patterns  
+## Quick start
 
-Other files (all in `Minesweeper/python-tkinter-minesweeper`):
-- `tree_ai.py` - same as ai.py but also uses the decision tree
-- `tree_solver.py` - move picking shared by tree_ai.py and replay_snapshot.py
-- `interact.py` - left/right click (reveal/flag) for the ai
-- `snapshot.py` - saves the board to `snapshots/` when the ai gets stuck or loses
-- `train_tree.py` - trains the decision tree
-- `replay_snapshot.py` / `replay_demo.py` - replays saved snapshots
+Use **Python 3.12 or newer** with Tkinter. The graphical agents also need a desktop display. Run `python -m tkinter` (or `python3 -m tkinter`) to check that a test window opens. If Tkinter is missing, install the Tk package for your Python distribution (for example, `python3-tk` on Debian/Ubuntu).
 
-More details on the CSP/training stuff are in `Minesweeper/python-tkinter-minesweeper/README.md`.
+From the repository root, set up the environment:
+
+```sh
+# Linux or macOS (Bash/Zsh)
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+```powershell
+# Windows (PowerShell)
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+With the environment active, change into the game directory and run one agent:
+
+```sh
+cd Minesweeper/python-tkinter-minesweeper
+python ai.py          # Rules and CSP, no decision tree
+# Or:
+python tree_ai.py     # Rules and CSP, then the bundled decision tree if needed
+```
+
+### Train and replay
+
+From the same game directory:
+
+```sh
+python replay_snapshot.py   # Evaluate the tree agent on snapshots/ without a window
+python train_tree.py        # Retrain and overwrite minesweeper_tree.joblib
+```
+
+Replay accepts `--snapshots` for a different snapshot directory and `--model` for a different model file. Training accepts `--model` to write a separate model instead of overwriting the bundled one. Run either script with `--help` to see all options.
+
+## Project structure
+
+![File-access trees showing how ai.py and tree_ai.py read the board, choose a move, and apply it](./ai-logic-comparison.png)
+
+The source files are in [`Minesweeper/python-tkinter-minesweeper/`](Minesweeper/python-tkinter-minesweeper/):
+
+- `ai.py` and `tree_ai.py` coordinate the two graphical agents.
+- `reader.py` extracts the player-visible board; `interact.py` applies flags and reveals.
+- `solver.py` provides shared deterministic deductions and CSP guesses.
+- `tree_solver.py` adds the decision-tree fallback and shares the tree agent's policy with `replay_snapshot.py`.
+- `snapshot.py` saves positions for training and replay; `train_tree.py` trains the model.
 
 ## Libraries and documentation
 
@@ -52,26 +88,6 @@ The project also imports these Python standard-library modules. They are not ins
 - **Original game:** [Paulius J. (`ripexz`), `python-tkinter-minesweeper`](https://github.com/ripexz/python-tkinter-minesweeper). This project builds its AI on top of that Tkinter game. See the [original MIT license](Minesweeper/python-tkinter-minesweeper/LICENSE.txt).
 - **Solver rules:** The deterministic pattern rules in [`solver.py`](Minesweeper/python-tkinter-minesweeper/solver.py) are based on the [Minesweeper Blast pattern guide](https://minesweeperblast.com/patterns/). These patterns use the visible number clues to identify tiles that must be safe or must contain a mine.
 
-# Python virtual Environment
-Run these commands (While located in repo root):
-- `python -m venv .venv`
-- Activate your virtual environment
-    - Mac/Unix/Linux based users (depends on terminal shell):
-        - `source .venv/bin/activate`
-        - `source .venv/bin/activate.csh`
-        - `source .venv/bin/activate.fish`
-    - Windows:
-        - Run this while in powershell `.venv\Scripts\activate`
-- Install required packages (while using the venv)
-    - `pip install -r requirements.txt`
-
-# How to run
-Ensuring python is installed in your system and present in your PATH, running `python ai.py` while located in `/Minesweeper/python-tkinter-minesweeper` should start an floating game instance.
-
-- `python tree_ai.py` runs the version with the decision tree
-- `python train_tree.py` retrains the tree (this overwrites `minesweeper_tree.joblib`)
-- `python replay_snapshot.py` runs the ai on all the saved snapshots (no window)
-- `python replay_snapshot.py --game <snapshot id>` shows one game in two windows, old ai vs tree ai
 
 ## Interpreting results
 
@@ -86,10 +102,10 @@ Run `python replay_snapshot.py` to evaluate the agent on saved positions.
 | STALLED | The agent could not select a valid next move. |
 | ERROR | The snapshot could not be loaded or validated. |
 
-Each result includes the number of actions taken and how many were
-decision-tree guesses. Actions include flags and reveals; one reveal
-can automatically uncover several tiles. Tree guesses occur when the
-deterministic rules find no move.
+Each result includes the number of actions taken and separate counts for CSP
+and decision-tree guesses. Actions include flags and reveals; one reveal can
+uncover several tiles. The tree is only used when neither the deterministic
+rules nor CSP returns a move.
 
 For example, this illustrative summary:
 
@@ -107,13 +123,16 @@ completed snapshots / all evaluated snapshots × 100
 
 Invalid snapshots remain in the denominator as errors. This measures
 performance on the selected saved positions; it does not establish a
-win rate for new games.
+win rate for new games. Training includes saved snapshots by default, so
+replaying those same snapshots after retraining is not an independent test.
+Use `--snapshots` with a separate evaluation directory for a held-out replay.
 
 ### Decision-tree training
 
-Run `python train_tree.py` to print a classification report for the
-held-out 20% of tile examples. `Safe` means a tile contains no mine;
-`Mine` means it contains a mine.
+Run `python train_tree.py` to print a classification report for tile examples
+in the held-out 20% of distinct feature-pattern groups. This is not necessarily
+20% of all tile rows. `Safe` means a tile contains no mine; `Mine` means it
+contains a mine.
 
 | Metric | Meaning |
 | --- | --- |
@@ -128,10 +147,11 @@ held-out 20% of tile examples. `Safe` means a tile contains no mine;
 For example, Safe precision of 0.98 means 98% of test tiles predicted
 safe were actually safe. It does not mean a 98% chance of winning.
 
-These metrics evaluate individual tile classifications. Gameplay uses
-rules first, then selects a tile using the model's estimated mine risk,
-so replay results provide a separate measure of game performance.
+These metrics evaluate individual tile classifications, not the full move
+policy. The tree agent tries rules and CSP before using the model's estimated
+mine risk, so replay results measure something different.
 
-The split is by tile example. Related examples from the same game can
-appear in both training and testing; evaluation on separate, unseen
-games provides stronger evidence of generalization.
+Identical feature patterns stay on the same side of the train/test split,
+but different patterns from the same game can still appear on both sides.
+Evaluation on separate, unseen games provides stronger evidence of
+generalization.

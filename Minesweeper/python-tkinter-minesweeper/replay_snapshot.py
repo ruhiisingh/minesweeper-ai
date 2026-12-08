@@ -113,7 +113,6 @@ def replay_game(board, mine_mask, model):
             "csp",
             "tree",
             "tree_safe",
-            "tree_flag",
         }
         if (
             source not in valid_sources
@@ -128,9 +127,9 @@ def replay_game(board, mine_mask, model):
 
         # Each action consumes at least one covered tile, so replay cannot loop.
         moves += 1
-        tree_moves += int(source in ("tree", "tree_safe", "tree_flag"))
+        tree_moves += int(source in ("tree", "tree_safe"))
         csp_moves += int(source == "csp")
-        if source in ("flag", "tree_flag"):
+        if source == "flag":
             board[row, column] = reader.FLAG
 
         elif mine_mask[row, column]:
